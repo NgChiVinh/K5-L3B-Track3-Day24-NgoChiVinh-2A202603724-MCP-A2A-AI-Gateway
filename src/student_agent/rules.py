@@ -33,7 +33,9 @@ _ISSUE_CODES: dict[str, tuple[str, list[str]]] = {
     "duplicate_charge": ("DUPLICATE_CAPTURE_SAME_AUTHORIZATION", ["REFUND_DUPLICATE_CAPTURE"]),
     "refund_pending": ("REFUND_WITHIN_SLA", ["INFORM_CUSTOMER_REFUND_ETA"]),
     "refund_failed": ("REFUND_FAILED_AT_PAYMENT_PROVIDER", ["REISSUE_REFUND"]),
-    "unsupported_claim": ("CLAIM_CONTRADICTED_BY_EVIDENCE", ["INFORM_CUSTOMER_CLAIM_NOT_SUPPORTED"]),
+    "unsupported_claim": (
+        "CLAIM_CONTRADICTED_BY_EVIDENCE", ["INFORM_CUSTOMER_CLAIM_NOT_SUPPORTED"]
+    ),
     "insufficient_evidence": ("ORDER_NOT_FOUND", ["ESCALATE_TO_MANUAL_REVIEW"]),
 }
 _NO_ACTION = {"valid_split_payment", "refund_pending", "unsupported_claim"}
