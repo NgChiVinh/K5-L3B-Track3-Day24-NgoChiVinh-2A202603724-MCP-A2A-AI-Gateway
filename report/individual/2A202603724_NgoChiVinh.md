@@ -188,14 +188,17 @@ AI đã dùng (công cụ, cho phần nào), tài liệu đã đọc, người �
 - **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
   `RULES.md`, JSON Schema trong `contracts/`, nội dung 5 policy lấy qua `get_policy`;
   `docs/advanced/01-mcp-apps.md`, mã nguồn `mcp.server.apps` (mcp 2.3.0) và `examples/basic-host`
-  của repo ext-apps cho bài bonus. Claude Code cũng viết server/UI/test của bonus và script demo
-  Playwright.
+  của repo ext-apps cho bài bonus 1; `docs/advanced/02-ag-ui.md` và SDK `ag-ui-protocol` 1.0.0
+  (`ag_ui.core`, `ag_ui.encoder`) cho bài bonus 2. Claude Code cũng viết server/UI/test của cả hai
+  bonus và các script demo Playwright.
 - **Người**: không trao đổi với học viên khác.
 
 ## 6. Bonus (nếu làm)
 
-**Bài 1 · MCP Apps** (`advanced/`, hướng dẫn chạy: [advanced/README.md](../../advanced/README.md)).
-Bài 2 (AG-UI) không làm.
+Cả hai bài, code trong `advanced/`, hướng dẫn chạy và trả lời câu hỏi thảo luận:
+[advanced/README.md](../../advanced/README.md). `pytest advanced/tests -q` → 26 passed.
+
+### Bài 1 · MCP Apps
 
 - Server `case-review` (`advanced/case_review/server.py`) chỉ đọc `outputs/` và `traces/`, chỉ ghi
   `review/flags.jsonl`, không gọi Evidence Gateway. Tool `review_case(case_id)` gắn UI
@@ -218,3 +221,38 @@ Bài 2 (AG-UI) không làm.
 | Case 005: `unavailable_order_paid` | ![case 005](../../advanced/screenshots/03-review-L3A_MOCK_005-unavailable.png) |
 | Đánh dấu case 005 | ![flag](../../advanced/screenshots/04-flag-L3A_MOCK_005.png) |
 | Bấm lại cùng lý do: idempotent | ![flag again](../../advanced/screenshots/05-flag-again-idempotent.png) |
+
+### Bài 2 · AG-UI
+
+- Web app hai khung (`advanced/agui_timeline/`): chọn `case_id`, backend chạy chính `solve_case`
+  đã nộp (không sửa) với `ObservingGateway` bọc `ResilientGateway` và `ObservingTrace` bọc
+  `TraceWriter`, rồi stream AG-UI qua SSE (`POST /agui`, Starlette + `EventEncoder`). Mỗi lời gọi
+  MCP thành `TOOL_CALL_START/ARGS/END/RESULT`; `RESULT` chỉ có `evidence_ref`, `domain`, `found`,
+  số lần thử, số retry, không có `data`. `task_assigned`/`handoff` thành `STEP_STARTED/FINISHED`;
+  mỗi trace event thành `STATE_DELTA add /timeline/-`; output cuối thành `replace /output` cộng
+  một tin nhắn tóm tắt.
+- Chat hỏi tiếp ("hoàn bao nhiêu?", "ai chịu trách nhiệm?", "bằng chứng nào?", "xung đột dữ
+  liệu?") trả lời bằng rule, chỉ đọc output gần nhất của cùng `threadId`, không gọi MCP hay LLM.
+- Frontend thuần (`static/index.html`): `fetch` + `ReadableStream` tự tách frame SSE, tự áp JSON
+  Patch, chỉ dùng `textContent`.
+- Trace demo ghi vào `traces/agui-trace.jsonl`, không đụng `traces/trace.jsonl`, `outputs/`,
+  `results/runs.csv`. Tôi kiểm SHA-256 ba file nộp bài trước và sau demo: không đổi.
+- Test (`advanced/tests/test_agui.py`, 10 test, gateway giả có 503 có chủ ý):
+  - quy tắc thứ tự event;
+  - replay `STATE_SNAPSHOT` + `STATE_DELTA` → `status=done`, đủ 5 loại event;
+  - `get_payments` lỗi 2 lần → `retries=2` mà vẫn xong;
+  - hỏi tiếp trong cùng thread, không có lời gọi MCP mới;
+  - solver ném `NotImplementedError` → `RUN_ERROR`;
+  - case lạ → `RUN_ERROR`;
+  - endpoint HTTP trả `text/event-stream`;
+  - client ngắt giữa chừng → task `solve_case` bị huỷ.
+- Demo với `day24 mock-server --fault-rate 0.05` (`advanced/demo/agui_demo.mjs`, Chromium
+  headless). Các case 001 và 002 chạy không có lỗi nào. Case `L3A_MOCK_003` có `get_shipment` bị
+  503 một lần và thành công ở lần thử 2 (`server_calls 7` cho `requests 6`, `retries 1`); case vẫn
+  `done` (`canceled_order_paid`, hoàn 187.67 BRL). Sau đó hỏi 3 câu trong cùng thread.
+
+| Bước | Ảnh |
+|---|---|
+| Đang chạy: step `order-agent` mở, tool call `get_order` vừa gửi | ![running](../../advanced/screenshots/06-agui-running.png) |
+| Xong, `get_shipment` có badge `retry ×1` / `2 attempts`, stats `retries 1` | ![retry](../../advanced/screenshots/07-agui-done-with-retries.png) |
+| Chat hỏi tiếp, trả lời từ output (187.67 BRL, platform, 3 evidence ref) | ![chat](../../advanced/screenshots/08-agui-chat-follow-up.png) |
