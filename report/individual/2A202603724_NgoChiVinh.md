@@ -186,9 +186,35 @@ AI đã dùng (công cụ, cho phần nào), tài liệu đã đọc, người �
   (`tests_student/`), chạy thí nghiệm, nháp `ARCHITECTURE.md` và báo cáo này. Tôi đã đọc lại và chịu
   trách nhiệm giải thích từng dòng code.
 - **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
-  `RULES.md`, JSON Schema trong `contracts/`, nội dung 5 policy lấy qua `get_policy`.
+  `RULES.md`, JSON Schema trong `contracts/`, nội dung 5 policy lấy qua `get_policy`;
+  `docs/advanced/01-mcp-apps.md`, mã nguồn `mcp.server.apps` (mcp 2.3.0) và `examples/basic-host`
+  của repo ext-apps cho bài bonus. Claude Code cũng viết server/UI/test của bonus và script demo
+  Playwright.
 - **Người**: không trao đổi với học viên khác.
 
 ## 6. Bonus (nếu làm)
 
-Không làm bài nâng cao (MCP Apps, AG-UI).
+**Bài 1 · MCP Apps** (`advanced/`, hướng dẫn chạy: [advanced/README.md](../../advanced/README.md)).
+Bài 2 (AG-UI) không làm.
+
+- Server `case-review` (`advanced/case_review/server.py`) chỉ đọc `outputs/` và `traces/`, chỉ ghi
+  `review/flags.jsonl`, không gọi Evidence Gateway. Tool `review_case(case_id)` gắn UI
+  `ui://case-review/review.html` (MIME `text/html;profile=mcp-app`), `flag_case` chỉ cho UI
+  (`visibility=["app"]`), cùng `list_cases` và `list_flagged` cho model.
+- UI (`advanced/case_review/review.html`) là HTML tự chứa, JSON-RPC qua `postMessage`, chỉ nhận
+  message từ `window.parent`, render bằng `textContent`.
+- Test: `pytest advanced/tests -q` → 16 passed, client in-process `mcp.Client`. Có test cho
+  `_meta.ui`, MIME của resource, phát hiện ref không có `tool_result_consumed`, chặn `../secrets`,
+  `flag_case` idempotent (2 lần gọi → 1 dòng) và không sửa `outputs/`, và CORS cho host trình duyệt.
+- Demo trong `basic-host` của ext-apps, chạy tự động bằng Chromium headless
+  (`advanced/demo/demo.mjs`): duyệt 3 case (`L3A_MOCK_022`, `L3A_MOCK_007`, `L3A_MOCK_005`) và đánh
+  dấu 1 case (`L3A_MOCK_005`, `WRONG_RESPONSIBLE_PARTY`, chính là điểm tôi không chắc ở mục 3.3).
+  Bấm lần 2 cùng lý do, UI báo "không ghi trùng" và `review/flags.jsonl` vẫn có 1 dòng.
+
+| Bước | Ảnh |
+|---|---|
+| `review_case` case 022: xung đột `delivered_at`, 5 ref đều có agent `tool_result_consumed`, timeline 23 event | ![case 022](../../advanced/screenshots/01-review-L3A_MOCK_022-data-conflict.png) |
+| Đổi sang case 007 trong UI (`tools/call` từ view): `insufficient_evidence`, 1 ref | ![case 007](../../advanced/screenshots/02-review-L3A_MOCK_007-insufficient.png) |
+| Case 005: `unavailable_order_paid` | ![case 005](../../advanced/screenshots/03-review-L3A_MOCK_005-unavailable.png) |
+| Đánh dấu case 005 | ![flag](../../advanced/screenshots/04-flag-L3A_MOCK_005.png) |
+| Bấm lại cùng lý do: idempotent | ![flag again](../../advanced/screenshots/05-flag-again-idempotent.png) |

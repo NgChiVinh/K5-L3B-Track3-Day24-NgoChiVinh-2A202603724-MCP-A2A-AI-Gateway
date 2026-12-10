@@ -47,6 +47,19 @@ SERVERS='["http://localhost:8002/mcp"]' npx tsx serve.ts         # mở http://l
 Trong host: chọn server, gọi `review_case` với `L3A_MOCK_022` (có `data_conflicts`), đổi case
 bằng ô chọn trong UI (`L3A_MOCK_007`, `L3A_MOCK_005`), bấm **Đánh dấu case** để ghi cờ.
 
+Chạy tự động bằng Chromium headless (chụp ảnh vào `advanced/screenshots/`):
+
+```sh
+cd basic-host && npm install playwright && npx playwright install chromium
+node <repo>/advanced/demo/demo.mjs <repo>/advanced/screenshots
+```
+
+Kết quả đã chụp: [01 case 022 (xung đột nguồn)](screenshots/01-review-L3A_MOCK_022-data-conflict.png),
+[02 case 007 (insufficient_evidence)](screenshots/02-review-L3A_MOCK_007-insufficient.png),
+[03 case 005](screenshots/03-review-L3A_MOCK_005-unavailable.png),
+[04 đánh dấu case 005](screenshots/04-flag-L3A_MOCK_005.png),
+[05 bấm lại cùng lý do: không ghi trùng](screenshots/05-flag-again-idempotent.png).
+
 ## Câu hỏi thảo luận
 
 1. **Vì sao tách server duyệt khỏi Evidence Gateway?** Hai server khác quyền: gateway cấp evidence
