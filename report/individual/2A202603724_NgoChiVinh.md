@@ -4,7 +4,7 @@ Fork: https://github.com/NgChiVinh/K5-L3B-Track3-Day24-NgoChiVinh-2A202603724-MC
 
 ## 0. Dự đoán (viết và commit TRƯỚC khi chạy thí nghiệm)
 
-Commit dự đoán: `5875fa2` (2026-12-10 16:10:52 +07:00 = 09:10:52Z), trước lần chạy thí nghiệm đầu tiên `fault=0` lúc 09:11:18Z trong `results/runs.csv`.
+Commit dự đoán: `7d4948c` (2026-12-10 16:10:52 +07:00 = 09:10:52Z), trước lần chạy thí nghiệm đầu tiên `fault=0` lúc 09:11:18Z trong `results/runs.csv`.
 
 Cơ sở: lần chạy `dev` cuối (server không lỗi) có `requests` = 561, `server_calls` = 561 cho 100
 case. Mỗi lời gọi tới server hỏng độc lập với xác suất `f` (lỗi 503 tiêm ngẫu nhiên).
