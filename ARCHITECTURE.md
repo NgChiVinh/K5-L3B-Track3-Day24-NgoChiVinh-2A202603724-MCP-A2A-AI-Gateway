@@ -1,6 +1,6 @@
 # Architecture Record · Day 24 · Track 3
 
-Ngô Chí Vinh · 2A202603724. Tài liệu mô tả đúng code trong `src/student_agent/workflow.py`,
+Ngo Chi Vinh · 2A202603724. Tài liệu mô tả đúng code trong `src/student_agent/workflow.py`,
 `rules.py`, `claims.py`. Không ghi prompt hay chain-of-thought (hệ thống không dùng LLM).
 
 ## 1. System overview
