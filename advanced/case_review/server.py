@@ -187,17 +187,31 @@ def build_server(root: Path) -> MCPServer:
     return server
 
 
+def build_http_app(root: Path, allowed_origins: list[str]) -> Any:
+    """Streamable HTTP app at /mcp, with CORS so a browser host (other port) can connect."""
+    from starlette.middleware.cors import CORSMiddleware
+
+    app = build_server(root).streamable_http_app()
+    return CORSMiddleware(
+        app, allow_origins=allowed_origins, allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["*"], expose_headers=["mcp-session-id", "mcp-protocol-version"])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="case-review MCP App server")
     parser.add_argument("--root", default=".", help="repo root holding outputs/ and traces/")
     parser.add_argument("--http", action="store_true", help="serve Streamable HTTP, not stdio")
     parser.add_argument("--port", type=int, default=8002)
+    parser.add_argument("--allow-origin", action="append", default=None,
+                        help="browser origin allowed by CORS (default http://localhost:8080)")
     args = parser.parse_args()
-    server = build_server(Path(args.root))
     if args.http:
-        server.run("streamable-http", host="127.0.0.1", port=args.port)
+        import uvicorn
+
+        origins = args.allow_origin or ["http://localhost:8080"]
+        uvicorn.run(build_http_app(Path(args.root), origins), host="127.0.0.1", port=args.port)
     else:
-        server.run()
+        build_server(Path(args.root)).run()
 
 
 if __name__ == "__main__":

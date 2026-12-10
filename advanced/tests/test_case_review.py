@@ -146,3 +146,27 @@ async def test_list_cases(root: Path) -> None:
     assert cases == [{"case_id": CID, "primary_issue": "duplicate_charge",
                       "case_status": "action_required", "confidence": 0.9,
                       "recommended_refund_brl": 126.33, "flagged": False}]
+
+
+async def test_http_app_allows_the_demo_host_origin(root: Path) -> None:
+    from case_review.server import build_http_app
+
+    app = build_http_app(root, allowed_origins=["http://localhost:8080"])
+    sent: list[dict] = []
+
+    async def receive() -> dict:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    scope = {"type": "http", "method": "OPTIONS", "path": "/mcp", "raw_path": b"/mcp",
+             "query_string": b"", "scheme": "http", "server": ("127.0.0.1", 8002),
+             "client": ("127.0.0.1", 50000), "root_path": "", "http_version": "1.1",
+             "headers": [(b"origin", b"http://localhost:8080"),
+                         (b"access-control-request-method", b"POST"),
+                         (b"access-control-request-headers", b"content-type,mcp-session-id")]}
+    await app(scope, receive, send)
+    headers = {k.decode(): v.decode() for k, v in sent[0]["headers"]}
+    assert sent[0]["status"] == 200
+    assert headers["access-control-allow-origin"] == "http://localhost:8080"
